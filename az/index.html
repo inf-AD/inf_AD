@@ -821,15 +821,22 @@ function updateProgress() {
 
 function markDirty() { syncButtons(); }
 
+// единое правило: править и смотреть расписание может только вошедший
+function canEditNow() {
+  return !authReady() || !!(session && session.idToken);
+}
+
 function syncButtons() {
   // кнопку правки видят только вошедшие: без входа её нет вообще
-  const canEdit = !authReady() || !!(session && session.idToken);
+  const canEdit = canEditNow();
   $("btnEdit").hidden = editing || !canEdit;
   $("btnEdit").disabled = editing;
   $("btnSave").hidden = !editing;
   $("btnSave").disabled = dirty.size === 0;
   $("btnCancel").hidden = !editing;
   $("btnSave").textContent = dirty.size ? `Сохранить (${dirty.size})` : "Сохранить";
+  // расписание занятий для педагога — по тому же условию, что и правка
+  $("schedPanel").hidden = !canEdit;
 }
 
 /* ---------------- действия ---------------- */
@@ -887,6 +894,7 @@ function updateAuthUI() {
   who.hidden = !inSession;
   who.textContent = inSession ? (session.email || "выполнен вход") : "";
   who.title = who.textContent;
+  syncButtons();   // скрыть/показать расписание сразу, не дожидаясь клика
 }
 
 function openLogin() {
