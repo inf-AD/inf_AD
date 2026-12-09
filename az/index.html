@@ -665,8 +665,16 @@ function renderSchedule() {
     return v.date || v.grade;
   }).length;
   const labels = { week: "ближайшую неделю", month: "ближайший месяц", upcoming: "все предстоящие", past: "прошедшие", all: "все занятия" };
+  // согласование: 1 занятие, 2-4 занятия, 5+ занятий
+  const plural = (n) => {
+    const a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return "занятий";
+    if (b === 1) return "занятие";
+    if (b >= 2 && b <= 4) return "занятия";
+    return "занятий";
+  };
   $("schedSummary").innerHTML =
-    `Показано <b>${lessons.length}</b> занятий за ${labels[period] || "период"}` +
+    `Показано <b>${lessons.length}</b> ${plural(lessons.length)} за ${labels[period] || "период"}` +
     (lessons.length ? ` · сдано <b>${doneN}</b> из <b>${lessons.length}</b>` : "");
 }
 
