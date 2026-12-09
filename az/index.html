@@ -59,6 +59,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .progress{font-size:13px;color:#5b6480;margin-bottom:12px}
 .progress b{color:#1e3c72}
 
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 table{width:100%;border-collapse:collapse;font-size:14px}
 thead th{background:#1e3c72;color:#fff;font-size:12px;text-transform:uppercase;letter-spacing:.4px;padding:11px 10px;text-align:left;font-weight:700}
 thead th.num{width:52px;text-align:center}
@@ -98,6 +99,16 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
   thead th.date,td.date,thead th.time,td.time{display:none}
   thead th.num,td.num{width:34px}
   .field{min-width:100%}
+  table{font-size:13px}
+  thead th{padding:8px 6px;font-size:11px;letter-spacing:0}
+  thead th.fact{width:auto}
+  thead th.grade{width:78px}
+  tbody td{padding:9px 6px}
+  td.fact input{padding:7px 6px;font-size:13px}
+  td.grade select{padding:7px 4px;font-size:13px}
+  .student-head{gap:10px}
+  .actions button{flex:1 1 auto}
+  .modal-card{padding:20px}
 }
 @media print{
   body{background:#fff;padding:0}
@@ -150,6 +161,7 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
       </div>
 
       <div class="progress" id="progress"></div>
+      <div class="table-scroll">
       <table>
         <thead>
           <tr>
@@ -163,6 +175,7 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
         </thead>
         <tbody id="tbody"></tbody>
       </table>
+      </div>
 
       <div class="note hidden" id="storageNote"></div>
     </div>
