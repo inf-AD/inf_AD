@@ -530,7 +530,13 @@ function clearContent() {
   dirty.clear();
   $("content").hidden = true;
   $("tabs").innerHTML = "";
-  $("hint").classList.remove("hidden");
+  updateHint();
+}
+
+// подсказка о редактировании — только для вошедшего
+function updateHint() {
+  const show = canEditNow() && !current;
+  $("hint").hidden = !show;
 }
 
 /* ---------------- расписание занятий ---------------- */
@@ -685,7 +691,7 @@ function selectStudent(sid) {
   current = { student: st, subject: st.subjects[0] };
   editing = false;
   dirty.clear();
-  $("hint").classList.add("hidden");
+  updateHint();
   $("content").hidden = false;
 
   $("stName").textContent = st.short;
@@ -895,6 +901,7 @@ function updateAuthUI() {
   who.textContent = inSession ? (session.email || "выполнен вход") : "";
   who.title = who.textContent;
   syncButtons();   // скрыть/показать расписание сразу, не дожидаясь клика
+  updateHint();
 }
 
 function openLogin() {
