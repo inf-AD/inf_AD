@@ -233,7 +233,7 @@ const DB = {
   path: "az",
   // Web API Key проекта Firebase (Project settings → General → Web API Key).
   // Это НЕ секрет: ключ по замыслу публичный, доступ ограничивают правила базы.
-  apiKey: ""
+  apiKey: "AIzaSyBg_ZiltEAqiMdO8-1Ki_pLPN9dpo3YrMk"
 };
 
 /* ---------------- вход по паролю (Firebase Auth REST) ---------------- */
@@ -582,7 +582,9 @@ function updateProgress() {
 function markDirty() { syncButtons(); }
 
 function syncButtons() {
-  $("btnEdit").hidden = editing;
+  // кнопку правки видят только вошедшие: без входа её нет вообще
+  const canEdit = !authReady() || !!(session && session.idToken);
+  $("btnEdit").hidden = editing || !canEdit;
   $("btnEdit").disabled = editing;
   $("btnSave").hidden = !editing;
   $("btnSave").disabled = dirty.size === 0;
