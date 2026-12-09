@@ -67,6 +67,16 @@ thead th.date{width:130px}
 thead th.fact{width:150px}
 thead th.grade{width:110px}
 thead th.note{width:170px}
+thead th.sclass{width:80px}
+thead th.status{width:130px}
+td.sclass{white-space:nowrap;font-weight:700;color:#2a5298}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.badge.ok{background:#e3f5ea;color:#1f8a4c}
+.badge.wait{background:#eef1f7;color:#5b6480}
+.badge.miss{background:#fdeaea;color:#b02a2a}
+.badge.today{background:#fff2d8;color:#8a5a00}
+tr.is-today{background:#fffaf0}
+tr.is-past td{color:#8b93a7}
 tbody td{padding:11px 10px;border-bottom:1px solid #e8ebf2;vertical-align:middle}
 tbody tr:nth-child(even){background:#fafbfd}
 tbody tr:hover{background:#f2f5fc}
@@ -76,7 +86,7 @@ td.time{white-space:nowrap;color:#5b6480}
 td.fact input{width:100%}
 td.grade select{width:100%}
 td.note input{width:100%}
-td.note .readonly{display:block;font-size:13px;line-height:1.35;white-space:normal;word-break:break-word}
+td.note .readonly{word-break:break-word}
 .readonly{color:#1f2430}
 .empty{color:#b6bdcd}
 
@@ -84,9 +94,9 @@ td.note .readonly{display:block;font-size:13px;line-height:1.35;white-space:norm
 .state.done{background:#e3f5ea;color:#1f8a4c}
 .state.todo{background:#fdeaea;color:#b02a2a}
 
-.note{margin-top:18px;padding:12px 14px;background:#fff8e6;border-left:4px solid #e8a33d;border-radius:6px;font-size:13px;color:#6b4a00;line-height:1.5}
-.note.hidden{display:none}
-.note code{background:#f0e6cc;padding:1px 5px;border-radius:4px;font-size:12px}
+.callout{margin-top:18px;padding:12px 14px;background:#fff8e6;border-left:4px solid #e8a33d;border-radius:6px;font-size:13px;color:#6b4a00;line-height:1.5}
+.hidden{display:none}
+.callout code{background:#f0e6cc;padding:1px 5px;border-radius:4px;font-size:12px}
 
 .toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:#1f2430;color:#fff;padding:12px 22px;border-radius:10px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:all .25s;z-index:50;max-width:90vw;text-align:center}
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
@@ -113,6 +123,13 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
   td.note input{padding:6px 3px;font-size:11px}
   td.note .readonly{font-size:11px}
   td.topic{min-width:132px}
+  /* в расписании дата — главный столбец, на телефоне её не скрываем */
+  #schedPanel thead th.date,#schedPanel td.date,
+  #schedPanel thead th.time,#schedPanel td.time{display:table-cell}
+  #schedPanel thead th.date{width:96px}
+  #schedPanel thead th.time{width:52px}
+  #schedPanel thead th.sclass{width:48px}
+  #schedPanel td.topic{min-width:150px}
   .student-head{gap:10px}
   .actions button{flex:1 1 auto}
   .modal-card{padding:20px}
@@ -152,6 +169,43 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
       </div>
     </div>
 
+    <div class="panel" id="schedPanel">
+      <div class="panel-title">Расписание занятий</div>
+      <div class="row">
+        <div class="field">
+          <label for="periodFilter">Период</label>
+          <select id="periodFilter">
+            <option value="week">Ближайшая неделя</option>
+            <option value="month">Ближайший месяц</option>
+            <option value="upcoming">Все предстоящие</option>
+            <option value="past">Прошедшие</option>
+            <option value="all">Все занятия</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="schedClass">Класс</label>
+          <select id="schedClass"><option value="">Все классы</option></select>
+        </div>
+      </div>
+      <div class="progress" id="schedSummary"></div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="date">Дата</th>
+              <th class="time">Время</th>
+              <th class="sclass">Класс</th>
+              <th>Ученик</th>
+              <th>Предмет</th>
+              <th>Тема</th>
+              <th class="status">Отметка</th>
+            </tr>
+          </thead>
+          <tbody id="schedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
     <div id="tabs" class="tabs" role="tablist"></div>
 
     <div id="content" hidden>
@@ -185,10 +239,10 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
       </table>
       </div>
 
-      <div class="note hidden" id="storageNote"></div>
+      <div class="callout hidden" id="storageNote"></div>
     </div>
 
-    <div class="note" id="hint" style="background:#eef4ff;border-color:#2a5298;color:#1e3c72">
+    <div class="callout" id="hint" style="background:#eef4ff;border-color:#2a5298;color:#1e3c72">
       Выберите класс и фамилию — откроется график. Нажмите «Редактировать», чтобы внести фактическую дату и оценку,
       затем «Сохранить». Внесённые данные сохраняются и остаются при следующем открытии страницы.
     </div>
@@ -479,6 +533,143 @@ function clearContent() {
   $("hint").classList.remove("hidden");
 }
 
+/* ---------------- расписание занятий ---------------- */
+function todayISO() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+function addDays(iso, days) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  const d = new Date(+m[1], +m[2] - 1, +m[3]);
+  d.setDate(d.getDate() + days);
+  const p = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// плоский список всех занятий: ученик + предмет + тема
+function allLessons() {
+  const out = [];
+  DATA.students.forEach((st) => {
+    st.subjects.forEach((subj) => {
+      subj.topics.forEach((t) => {
+        if (!t.date) return;                      // без даты в расписание не попадает
+        out.push({
+          sid: st.id, cls: st.class, short: st.short,
+          subjId: subj.id, subjShort: subj.short, subjName: subj.name,
+          n: t.n, date: t.date, time: t.time || "", topic: t.topic
+        });
+      });
+    });
+  });
+  out.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time) ||
+    a.cls.localeCompare(b.cls, "ru") || a.short.localeCompare(b.short, "ru"));
+  return out;
+}
+
+function initSchedClass() {
+  const classes = [...new Set(DATA.students.map((s) => s.class))];
+  classes.sort((a, b) => {
+    const na = parseInt(a, 10), nb = parseInt(b, 10);
+    if (na !== nb) return na - nb;
+    return a.localeCompare(b, "ru");
+  });
+  const sel = $("schedClass");
+  classes.forEach((c) => {
+    const o = document.createElement("option");
+    o.value = c; o.textContent = c;
+    sel.appendChild(o);
+  });
+}
+
+function renderSchedule() {
+  const today = todayISO();
+  const period = $("periodFilter").value;
+  const cls = $("schedClass").value;
+  const weekEnd = addDays(today, 7);
+  const monthEnd = addDays(today, 30);
+
+  let lessons = allLessons().filter((l) => !cls || l.cls === cls);
+
+  if (period === "week") lessons = lessons.filter((l) => l.date >= today && l.date <= weekEnd);
+  else if (period === "month") lessons = lessons.filter((l) => l.date >= today && l.date <= monthEnd);
+  else if (period === "upcoming") lessons = lessons.filter((l) => l.date >= today);
+  else if (period === "past") lessons = lessons.filter((l) => l.date < today).reverse();
+
+  const tbody = $("schedBody");
+  tbody.innerHTML = "";
+
+  if (!lessons.length) {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td colspan="7" style="text-align:center;color:#8b93a7;padding:18px">Занятий за выбранный период нет</td>`;
+    tbody.appendChild(tr);
+  } else {
+    lessons.forEach((l) => {
+      const k = recKey(l.sid, l.subjId, l.n);
+      const v = store[k] || {};
+      const done = !!(v.date || v.grade);
+      const tr = document.createElement("tr");
+      if (l.date === today) tr.className = "is-today";
+      else if (l.date < today) tr.className = "is-past";
+
+      let badge;
+      if (done) {
+        const parts = [];
+        if (v.date) parts.push(fmtDate(v.date));
+        if (v.grade) parts.push(v.grade);
+        badge = `<span class="badge ok">Сдано${parts.length ? " · " + esc(parts.join(" · ")) : ""}</span>`;
+      } else if (l.date === today) {
+        badge = `<span class="badge today">Сегодня</span>`;
+      } else if (l.date < today) {
+        badge = `<span class="badge miss">Не сдано</span>`;
+      } else {
+        badge = `<span class="badge wait">Ожидается</span>`;
+      }
+
+      tr.innerHTML =
+        `<td class="date">${esc(fmtDate(l.date))}<br><span style="font-weight:400;color:#8b93a7;font-size:12px">${esc(weekday(l.date))}</span></td>` +
+        `<td class="time">${esc(l.time || "—")}</td>` +
+        `<td class="sclass">${esc(l.cls)}</td>` +
+        `<td>${esc(l.short)}</td>` +
+        `<td>${esc(l.subjShort)}</td>` +
+        `<td>${esc(l.topic)}</td>` +
+        `<td class="status">${badge}</td>`;
+
+      // клик по строке открывает карточку ученика на нужном предмете
+      tr.style.cursor = "pointer";
+      tr.title = "Открыть график ученика";
+      tr.addEventListener("click", () => {
+        $("classFilter").value = l.cls;
+        fillStudents();
+        $("studentSelect").value = l.sid;
+        selectStudent(l.sid);
+        const subj = current && current.student.subjects.find((s) => s.id === l.subjId);
+        if (subj && subj !== current.subject) {
+          // вкладки строит selectStudent; переключаемся кликом по нужной вкладке
+          const idx = current.student.subjects.indexOf(subj);
+          const tab = $("tabs").children[idx];
+          if (tab) tab.click();
+          else { current.subject = subj; renderTable(); }
+        }
+        $("content").scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  // сводка по периоду
+  const doneN = lessons.filter((l) => {
+    const v = store[recKey(l.sid, l.subjId, l.n)] || {};
+    return v.date || v.grade;
+  }).length;
+  const labels = { week: "ближайшую неделю", month: "ближайший месяц", upcoming: "все предстоящие", past: "прошедшие", all: "все занятия" };
+  $("schedSummary").innerHTML =
+    `Показано <b>${lessons.length}</b> занятий за ${labels[period] || "период"}` +
+    (lessons.length ? ` · сдано <b>${doneN}</b> из <b>${lessons.length}</b>` : "");
+}
+
 /* ---------------- отрисовка ---------------- */
 function selectStudent(sid) {
   const st = DATA.students.find((s) => s.id === sid);
@@ -675,6 +866,7 @@ async function onSave() {
   dirty.clear();
   editing = false;
   renderTable();
+  renderSchedule();
 }
 
 /* ---------------- интерфейс входа ---------------- */
@@ -765,6 +957,11 @@ async function boot() {
   $("btnEdit").addEventListener("click", onEdit);
   $("btnSave").addEventListener("click", onSave);
   $("btnCancel").addEventListener("click", onCancel);
+
+  initSchedClass();
+  $("periodFilter").addEventListener("change", renderSchedule);
+  $("schedClass").addEventListener("change", renderSchedule);
+  renderSchedule();
 
   $("btnLogin").addEventListener("click", () => openLogin());
   $("btnLogout").addEventListener("click", () => {
