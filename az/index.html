@@ -66,6 +66,7 @@ thead th.num{width:52px;text-align:center}
 thead th.date{width:130px}
 thead th.fact{width:150px}
 thead th.grade{width:110px}
+thead th.note{width:170px}
 tbody td{padding:11px 10px;border-bottom:1px solid #e8ebf2;vertical-align:middle}
 tbody tr:nth-child(even){background:#fafbfd}
 tbody tr:hover{background:#f2f5fc}
@@ -74,6 +75,8 @@ td.date{white-space:nowrap;color:#2a5298;font-weight:700}
 td.time{white-space:nowrap;color:#5b6480}
 td.fact input{width:100%}
 td.grade select{width:100%}
+td.note input{width:100%}
+td.note .readonly{display:block;font-size:13px;line-height:1.35;white-space:normal;word-break:break-word}
 .readonly{color:#1f2430}
 .empty{color:#b6bdcd}
 
@@ -103,9 +106,11 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
   thead th{padding:8px 6px;font-size:11px;letter-spacing:0}
   thead th.fact{width:auto}
   thead th.grade{width:78px}
+  thead th.note{width:120px}
   tbody td{padding:9px 6px}
   td.fact input{padding:7px 6px;font-size:13px}
   td.grade select{padding:7px 4px;font-size:13px}
+  td.note input{padding:7px 6px;font-size:13px}
   .student-head{gap:10px}
   .actions button{flex:1 1 auto}
   .modal-card{padding:20px}
@@ -171,6 +176,7 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
             <th>Тема</th>
             <th class="fact">Фактическая дата</th>
             <th class="grade">Оценка</th>
+            <th class="note">Примечания</th>
           </tr>
         </thead>
         <tbody id="tbody"></tbody>
@@ -372,7 +378,7 @@ async function loadRemote() {
         const v = bucket[key];
         if (!v || typeof v !== "object") continue;      // пропускаем null из массивов
         const n = /^t(\d+)$/.test(key) ? key.slice(1) : key;   // старый формат тоже читаем
-        flat[recKey(sid, subj, n)] = { date: v.date || "", grade: v.grade || "" };
+        flat[recKey(sid, subj, n)] = { date: v.date || "", grade: v.grade || "", note: v.note || "" };
       }
     }
   }
@@ -529,10 +535,12 @@ function renderTable() {
       `<td class="time">${esc(t.time || "—")}</td>` +
       `<td>${esc(t.topic)}</td>` +
       `<td class="fact"></td>` +
-      `<td class="grade"></td>`;
+      `<td class="grade"></td>` +
+      `<td class="note"></td>`;
 
     const factCell = tr.querySelector("td.fact");
     const gradeCell = tr.querySelector("td.grade");
+    const noteCell = tr.querySelector("td.note");
 
     if (editing) {
       const inp = document.createElement("input");
@@ -540,7 +548,8 @@ function renderTable() {
       inp.value = v.date || "";
       inp.setAttribute("aria-label", `Фактическая дата, тема ${t.n}`);
       inp.addEventListener("change", () => {
-        store[k] = { date: inp.value, grade: (store[k] || {}).grade || "" };
+        const prev = store[k] || {};
+        store[k] = { date: inp.value, grade: prev.grade || "", note: prev.note || "" };
         dirty.add(k);
         markDirty();
         updateProgress();
@@ -556,18 +565,35 @@ function renderTable() {
       });
       sel.value = v.grade || "";
       sel.addEventListener("change", () => {
-        store[k] = { date: (store[k] || {}).date || "", grade: sel.value };
+        const prev = store[k] || {};
+        store[k] = { date: prev.date || "", grade: sel.value, note: prev.note || "" };
         dirty.add(k);
         markDirty();
         updateProgress();
       });
       gradeCell.appendChild(sel);
+
+      const noteInp = document.createElement("input");
+      noteInp.type = "text";
+      noteInp.value = v.note || "";
+      noteInp.placeholder = "комментарий";
+      noteInp.setAttribute("aria-label", `Примечание, тема ${t.n}`);
+      noteInp.addEventListener("input", () => {
+        const prev = store[k] || {};
+        store[k] = { date: prev.date || "", grade: prev.grade || "", note: noteInp.value };
+        if (noteInp.value || prev.note) dirty.add(k);
+        markDirty();
+      });
+      noteCell.appendChild(noteInp);
     } else {
       factCell.innerHTML = v.date
         ? `<span class="readonly">${esc(fmtDate(v.date))}</span>`
         : `<span class="empty">—</span>`;
       gradeCell.innerHTML = v.grade
         ? `<span class="readonly">${esc(v.grade)}</span>`
+        : `<span class="empty">—</span>`;
+      noteCell.innerHTML = v.note
+        ? `<span class="readonly">${esc(v.note)}</span>`
         : `<span class="empty">—</span>`;
     }
 
