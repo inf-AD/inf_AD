@@ -102,15 +102,17 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
   thead th.date,td.date,thead th.time,td.time{display:none}
   thead th.num,td.num{width:34px}
   .field{min-width:100%}
-  table{font-size:13px}
-  thead th{padding:8px 6px;font-size:11px;letter-spacing:0}
-  thead th.fact{width:auto}
-  thead th.grade{width:78px}
-  thead th.note{width:120px}
-  tbody td{padding:9px 6px}
-  td.fact input{padding:7px 6px;font-size:13px}
-  td.grade select{padding:7px 4px;font-size:13px}
-  td.note input{padding:7px 6px;font-size:13px}
+  table{font-size:12px}
+  thead th{padding:7px 4px;font-size:10px;letter-spacing:0}
+  thead th.fact{width:88px}
+  thead th.grade{width:56px}
+  thead th.note{width:96px}
+  tbody td{padding:8px 4px}
+  td.fact input{padding:6px 3px;font-size:11px}
+  td.grade select{padding:6px 2px;font-size:11px}
+  td.note input{padding:6px 3px;font-size:11px}
+  td.note .readonly{font-size:11px}
+  td.topic{min-width:132px}
   .student-head{gap:10px}
   .actions button{flex:1 1 auto}
   .modal-card{padding:20px}
@@ -533,7 +535,7 @@ function renderTable() {
       `<td class="num">${t.n}</td>` +
       `<td class="date">${esc(fmtDate(t.date))}<br><span style="font-weight:400;color:#8b93a7;font-size:12px">${esc(weekday(t.date))}</span></td>` +
       `<td class="time">${esc(t.time || "—")}</td>` +
-      `<td>${esc(t.topic)}</td>` +
+      `<td class="topic">${esc(t.topic)}</td>` +
       `<td class="fact"></td>` +
       `<td class="grade"></td>` +
       `<td class="note"></td>`;
