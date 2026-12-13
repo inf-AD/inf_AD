@@ -53,6 +53,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .btn-edit{background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff}
 .btn-search{background:linear-gradient(135deg,#1e3c72,#2a5298);color:#fff;padding:10px 22px;white-space:nowrap}
 .btn-search:hover:not(:disabled){filter:brightness(1.12)}
+.btn-toggle{background:#fff;border:1px solid #ccd3e0;color:#2a5298;font-size:12.5px;padding:6px 12px;border-radius:8px;white-space:nowrap}
+.btn-toggle:hover{border-color:#667eea;background:#f4f7ff}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.panel-head .panel-title{margin-bottom:0}
+.collapsed{display:none !important}
 .search-row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
 .search-row .field{flex:1 1 220px;min-width:160px}
 .btn-edit:hover:not(:disabled){filter:brightness(1.12)}
@@ -183,7 +188,11 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
     </div>
 
     <div class="panel" id="schedPanel">
-      <div class="panel-title">Расписание занятий</div>
+      <div class="panel-head">
+        <div class="panel-title">Расписание занятий</div>
+        <button class="btn-toggle" id="btnToggleSched" type="button" aria-expanded="true" aria-controls="schedBody2">Свернуть</button>
+      </div>
+      <div id="schedBody2">
       <div class="search-row" style="margin-bottom:12px">
         <div class="field">
           <label for="searchMode">Искать по</label>
@@ -244,6 +253,7 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
           <tbody id="schedBody"></tbody>
         </table>
       </div>
+      </div>
     </div>
 
     <div id="tabs" class="tabs" role="tablist"></div>
@@ -255,12 +265,14 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
           <div class="period" id="stPeriod"></div>
         </div>
         <div class="actions">
+          <button class="btn-toggle" id="btnToggleGraph" type="button" aria-expanded="true" aria-controls="graphBody">Свернуть</button>
           <button class="btn-edit" id="btnEdit" type="button">Редактировать</button>
           <button class="btn-save" id="btnSave" type="button" disabled hidden>Сохранить</button>
           <button class="btn-cancel" id="btnCancel" type="button" hidden>Отмена</button>
         </div>
       </div>
 
+      <div id="graphBody">
       <div class="progress" id="progress"></div>
       <div class="table-scroll">
       <table>
@@ -280,6 +292,7 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
       </div>
 
       <div class="callout hidden" id="storageNote"></div>
+      </div>
     </div>
 
     <div class="callout" id="hint" style="background:#eef4ff;border-color:#2a5298;color:#1e3c72">
@@ -569,6 +582,39 @@ function fillStudents() {
     sel.appendChild(o);
   });
   clearContent();
+}
+
+/* ---------------- сворачивание блоков ---------------- */
+function initCollapse() {
+  // кнопка: (id кнопки, id блока, запомнить ли состояние)
+  const pairs = [
+    ["btnToggleSched", "schedBody2", true],
+    ["btnToggleGraph", "graphBody", false],
+  ];
+  const KEY = "az-collapse-v1";
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { saved = {}; }
+
+  pairs.forEach(([btnId, bodyId, remember]) => {
+    const btn = $(btnId);
+    const body = $(bodyId);
+    if (!btn || !body) return;
+
+    const apply = (collapsed) => {
+      body.classList.toggle("collapsed", collapsed);
+      btn.textContent = collapsed ? "Развернуть" : "Свернуть";
+      btn.setAttribute("aria-expanded", String(!collapsed));
+      if (remember) {
+        saved[bodyId] = collapsed;
+        try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* приватный режим */ }
+      }
+    };
+
+    apply(remember ? !!saved[bodyId] : false);
+    btn.addEventListener("click", () => {
+      apply(!body.classList.contains("collapsed"));
+    });
+  });
 }
 
 function initStudentSearch() {
@@ -1118,6 +1164,7 @@ async function boot() {
   initSchedClass();
   initSearch();
   initStudentSearch();
+  initCollapse();
   $("periodFilter").addEventListener("change", renderSchedule);
   $("schedClass").addEventListener("change", renderSchedule);
   renderSchedule();
