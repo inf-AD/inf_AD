@@ -7,6 +7,7 @@
 <meta name="description" content="График ликвидации академических задолженностей, I триместр 2026-2027 учебного года">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none !important}
 body{font-family:Arial,Helvetica,sans-serif;background:#eef1f7;min-height:100vh;padding:20px;color:#1f2430}
 .container{max-width:1100px;margin:0 auto;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.18);overflow:hidden}
 header{background:linear-gradient(135deg,#1e3c72 0%,#2a5298 100%);color:#fff;padding:26px 30px;position:relative}
@@ -161,6 +162,14 @@ footer{background:#f8f9fb;padding:16px 30px;text-align:center;color:#8b93a7;font
   <main>
     <div class="panel">
       <div class="panel-title">Выберите ученика</div>
+      <div class="search-row" id="studentSearchRow" style="margin-bottom:12px" hidden>
+        <div class="field">
+          <label for="studentQuery">Поиск по фамилии</label>
+          <input type="text" id="studentQuery" placeholder="например, Гереева" autocomplete="off">
+        </div>
+        <button class="btn-search" id="btnStudentSearch" type="button">Найти</button>
+        <button class="btn-cancel" id="btnStudentReset" type="button">Сбросить</button>
+      </div>
       <div class="row">
         <div class="field">
           <label for="classFilter">Класс</label>
@@ -526,12 +535,19 @@ function initSelects() {
   cf.addEventListener("change", () => { fillStudents(); });
 }
 
+let studentQuery = "";   // поиск по фамилии в списке учеников (только для вошедших)
+
 function fillStudents() {
   const cls = $("classFilter").value;
   const sel = $("studentSelect");
-  const list = DATA.students
-    .filter((s) => !cls || s.class === cls)
-    .sort((a, b) => a.short.localeCompare(b.short, "ru"));
+  let list = DATA.students
+    .filter((s) => !cls || s.class === cls);
+
+  if (studentQuery.trim()) {
+    const q = studentQuery.trim().toLowerCase();
+    list = list.filter((s) => (s.short + " " + s.class).toLowerCase().includes(q));
+  }
+  list.sort((a, b) => a.short.localeCompare(b.short, "ru"));
 
   sel.innerHTML = "";
   if (!list.length) {
@@ -553,6 +569,23 @@ function fillStudents() {
     sel.appendChild(o);
   });
   clearContent();
+}
+
+function initStudentSearch() {
+  $("btnStudentSearch").addEventListener("click", () => {
+    studentQuery = $("studentQuery").value;
+    fillStudents();
+    const n = $("studentSelect").querySelectorAll("option").length - 1;
+    if (!n) toast("Учеников по запросу «" + studentQuery.trim() + "» не найдено", true);
+  });
+  $("btnStudentReset").addEventListener("click", () => {
+    studentQuery = "";
+    $("studentQuery").value = "";
+    fillStudents();
+  });
+  $("studentQuery").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); $("btnStudentSearch").click(); }
+  });
 }
 
 function clearContent() {
@@ -942,6 +975,8 @@ function syncButtons() {
   $("btnSave").textContent = dirty.size ? `Сохранить (${dirty.size})` : "Сохранить";
   // расписание занятий для педагога — по тому же условию, что и правка
   $("schedPanel").hidden = !canEdit;
+  // поиск по фамилии в списке учеников — тоже только вошедшим
+  $("studentSearchRow").hidden = !canEdit;
 }
 
 /* ---------------- действия ---------------- */
@@ -1082,6 +1117,7 @@ async function boot() {
 
   initSchedClass();
   initSearch();
+  initStudentSearch();
   $("periodFilter").addEventListener("change", renderSchedule);
   $("schedClass").addEventListener("change", renderSchedule);
   renderSchedule();
